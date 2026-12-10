@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, Ref } from "vue";
+import { ref, onMounted, onUnmounted, Ref, toRaw } from "vue";
 import { FileModel } from "../../models/FileModel";
 import { invoke } from "@tauri-apps/api/core";
 import HeaderWithPickFolders from "../molecules/header-with-pick-folders.vue";
 import LoaderFilesList from "../molecules/files-list/loader-files-list.vue";
 import FilesList from "../molecules/files-list/files-list.vue";
-import { attachParents, flattenFiles } from "../../utils/updateFileTree";
-import { DELAY_BEFORE_SEARCH } from "../../const";
+import { attachParents } from "../../utils/updateFileTree";
+import { DELAY_BEFORE_SEARCH, MAX_SEARCH_RESULTS } from "../../const";
 import SnipperLoader from "../atoms/snipper-loader.vue";
 import ToggleButtonGroup from "../atoms/toggle-button-group.vue";
 import { SizeType } from "../../models/SizeType";
@@ -18,7 +18,6 @@ const { sizeType } = useSizeType();
 const pathToScan = ref("");
 
 const searchResults: Ref<FileModel[]> = ref([]);
-const flatFiles: Ref<FileModel[]> = ref([]);
 const searchQuery = ref("");
 const searchIsLoading = ref(false);
 let searchTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -32,22 +31,29 @@ function search() {
         return;
     }
 
-    const results = [];
-
-    for (const f of flatFiles.value) {
-        const pathSlashIdx = f.path.lastIndexOf("/");
-        const filename = pathSlashIdx !== -1 ? f.path.slice(pathSlashIdx + 1) : f.path;
-
-        if (filename.toLowerCase().includes(query)) {
-            results.push(f);
-            if (results.length >= 100) {
-                break;
-            }
-        }
+    const results: FileModel[] = [];
+    // walk the raw tree: going through the reactive proxy would wrap every node
+    if (rootFile.value !== undefined) {
+        findFiles(toRaw(rootFile.value), query, results);
     }
 
     searchResults.value = results;
     searchIsLoading.value = false;
+}
+
+function findFiles(file: FileModel, query: string, results: FileModel[]) {
+    const filename = file.path.slice(file.path.lastIndexOf("/") + 1);
+
+    if (filename.toLowerCase().includes(query)) {
+        results.push(file);
+    }
+
+    for (const child of file.children) {
+        if (results.length >= MAX_SEARCH_RESULTS) {
+            return;
+        }
+        findFiles(child, query, results);
+    }
 }
 
 function onSearchInput(event: Event) {
@@ -108,8 +114,6 @@ async function get_directory_informations() {
 
     rootFile.value = data;
     rootFile.value.folder_open = true;
-
-    flatFiles.value = flattenFiles(rootFile.value);
 
     if (searchQuery.value !== "") {
         search();
