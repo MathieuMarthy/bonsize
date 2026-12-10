@@ -368,7 +368,7 @@ dependencies = [
 
 [[package]]
 name = "bonsize-cli"
-version = "2.0.0"
+version = "2.0.2"
 dependencies = [
  "bonsize-core",
  "clap",
@@ -377,7 +377,7 @@ dependencies = [
 
 [[package]]
 name = "bonsize-core"
-version = "2.0.0"
+version = "2.0.2"
 dependencies = [
  "bincode",
  "dirs",
@@ -387,7 +387,7 @@ dependencies = [
 
 [[package]]
 name = "bonsize-gui"
-version = "2.0.0"
+version = "2.0.2"
 dependencies = [
  "bonsize-core",
  "serde",
@@ -402,7 +402,7 @@ dependencies = [
 
 [[package]]
 name = "bonsize-installer"
-version = "2.0.0"
+version = "2.0.2"
 
 [[package]]
 name = "brotli"
